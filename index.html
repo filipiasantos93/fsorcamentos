@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerador de Orçamento Profissional Grátis | Modelo A4 Garantido</title>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    
+    <style>
+        /* ESTILOS DA TELA (BROWSER) - Otimizado para UX */
+        :root { --primary: #2563eb; --bg: #f8fafc; --text: #1e293b; --success: #22c55e; }
+        body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); padding: 20px; }
+        .container { max-width: 900px; margin: 0 auto; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        .ads-placeholder { background: #f1f5f9; border: 1px dashed #cbd5e1; text-align: center; padding: 15px; margin-bottom: 20px; color: #94a3b8; font-size: 12px; border-radius: 6px; }
+        
+        .item-row { display: grid; grid-template-columns: 4fr 1fr 1fr 1fr auto; gap: 8px; margin-bottom: 8px; align-items: end; }
+        input { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; font-size: 14px; }
+        input:focus { border-color: var(--primary); outline: none; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1); }
+        
+        .btn { border: none; padding: 12px; border-radius: 8px; cursor: pointer; font-weight: bold; transition: background 0.2s; }
+        .btn-add { background: var(--success); color: white; margin-bottom: 20px; width: auto; }
+        .btn-add:hover { background: #16a34a; }
+        .btn-remove { background: #ef4444; color: white; }
+        .btn-remove:hover { background: #dc2626; }
+        .btn-generate { width: 100%; background: var(--primary); color: white; padding: 18px; font-size: 18px; margin-top: 25px; }
+        .btn-generate:hover { background: #1d4ed8; }
+        
+        .total-container { text-align: right; font-size: 24px; font-weight: bold; margin-top: 20px; padding: 15px; background: #eff6ff; border-radius: 8px; color: var(--primary); }
+
+        /* ========================================================== */
+        /* CSS EXCLUSIVO PARA O PDF (IMPRESSÃO)                     */
+        /* Isso impede os cortes e ajusta a tabela no papel       */
+        /* ========================================================== */
+        #printable-area { 
+            display: none; /* Esconde na tela do navegador */
+            position: absolute; left: -9999px; /* Joga para fora da tela para não atrapalhar */
+        }
+
+        @media print {
+            #printable-area { display: block; width: 100%; max-width: 100%; position: static; left: 0; padding: 20px; }
+            .no-print { display: none !important; } /* Esconde elementos da tela no PDF */
+            
+            /* Tabela PDF: Força largura total e layout fixo */
+            .pdf-table { width: 100% !important; border-collapse: collapse; margin-top: 25px; table-layout: fixed; }
+            .pdf-table th, .pdf-table td { border: 1px solid #ddd; padding: 10px; text-align: left; font-size: 14px; word-wrap: break-word; }
+            .pdf-table th { background-color: #f2f2f2; color: #1e293b; font-weight: bold; }
+            .pdf-table th:nth-child(2), .pdf-table td:nth-child(2) { width: 15%; text-align: center; } /* Qtd */
+            .pdf-table th:nth-child(3), .pdf-table td:nth-child(3) { width: 20%; text-align: right; } /* V. Unit */
+            .pdf-table th:nth-child(4), .pdf-table td:nth-child(4) { width: 20%; text-align: right; } /* Total */
+            
+            h2 { color: #1e293b; border-bottom: 2px solid #2563eb; padding-bottom: 10px; margin-bottom: 15px; }
+            p { margin: 5px 0; color: #64748b; font-size: 14px; }
+            strong { color: #1e293b; }
+            .final-total { text-align: right; margin-top: 30px; font-size: 22px; color: #1e293b; }
+            .pdf-footer { font-size: 10px; color: #aaa; margin-top: 60px; text-align: center; border-top: 1px solid #eee; padding-top: 10px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container no-print">
+        <div class="ads-placeholder">Sua Publicidade AdSense (Topo)</div>
+
+        <h1 style="text-align: center; color: var(--primary); margin-bottom: 5px;">Gerador de Orçamento Rápido</h1>
+        <p style="text-align: center; color: #64748b; font-size: 14px; margin-bottom: 25px;">Preencha os dados e gere um PDF profissional sem cortes.</p>
+        
+        <div class="form-group" style="margin-bottom: 20px;">
+            <label style="font-weight:bold; margin-bottom:5px; display:block;">Título do Orçamento</label>
+            <input type="text" id="titulo" placeholder="Ex: Reforma da Casa - Materiais">
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px;">
+            <div><label style="font-weight:bold;">Seu Nome/Empresa</label><input type="text" id="emissor"></div>
+            <div><label style="font-weight:bold;">Cliente</label><input type="text" id="cliente"></div>
+        </div>
+
+        <div id="itens-lista">
+            <div class="item-row no-print" style="margin-bottom: 5px; font-weight: bold; font-size: 12px; color: #64748b;">
+                <span>Descrição</span>
+                <span style="text-align:center;">Qtd</span>
+                <span style="text-align:right;">V. Unit. (R$)</span>
+                <span style="text-align:right;">Subtotal</span>
+                <span></span>
+            </div>
+            </div>
+
+        <button class="btn btn-add" onclick="adicionarLinha()">+ Adicionar Item</button>
+
+        <div class="total-container no-print">
+            TOTAL GERAL: R$ <span id="total-geral">0,00</span>
+        </div>
+
+        <button class="btn btn-generate" onclick="gerarPDF()">Baixar Orçamento Profissional em PDF</button>
+
+        <div class="ads-placeholder" style="margin-top: 25px;">Sua Publicidade AdSense (Rodapé)</div>
+    </div>
+
+    <div id="printable-area">
+        <h2 id="pdf-titulo-print"></h2>
+        <div style="display: grid; grid-template-columns: 1fr; gap: 5px; margin-bottom: 20px;">
+            <p><strong>De:</strong> <span id="pdf-emissor"></span></p>
+            <p><strong>Para:</strong> <span id="pdf-cliente"></span></p>
+            <p><strong>Data:</strong> <span id="pdf-data"></span></p>
+        </div>
+        
+        <table class="pdf-table">
+            <thead>
+                <tr>
+                    <th>Descrição</th>
+                    <th>Qtd</th>
+                    <th>V. Unit. (R$)</th>
+                    <th>Total (R$)</th>
+                </tr>
+            </thead>
+            <tbody id="corpo-tabela-pdf">
+                </tbody>
+        </table>
+        
+        <div class="final-total">
+            <strong>TOTAL: R$ <span id="pdf-total-geral"></span></strong>
+        </div>
+        
+        <p class="pdf-footer">Gerado por FSOrçamentos.com - Ferramenta Gratuita</p>
+    </div>
+
+    <script>
+        // Função para formatar valores no padrão brasileiro (R$ 1.000,00)
+        function formatarMoeda(valor) {
+            return valor.toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+        }
+
+        function adicionarLinha() {
+            const container = document.getElementById('itens-lista');
+            const row = document.createElement('div');
+            row.className = 'item-row no-print';
+            row.innerHTML = `
+                <input type="text" class="desc" placeholder="Cimento (saco)">
+                <input type="number" class="qtd" value="1" min="1" oninput="calcular(this)">
+                <input type="number" class="valor" value="0.00" step="0.01" oninput="calcular(this)">
+                <input type="text" class="subtotal" value="0,00" disabled style="background:#f1f5f9; font-weight:bold; color: #1e293b; text-align:right;">
+                <button class="btn btn-remove no-print" onclick="removerLinha(this)">X</button>
+            `;
+            container.appendChild(row);
+            // calcular(); // Não precisa calcular na adição, apenas na edição dos campos
+        }
+
+        function removerLinha(btn) {
+            btn.parentElement.remove();
+            calcularGeral();
+        }
+
+        // Calcula o subtotal da linha e depois o geral
+        function calcular(campo) {
+            const row = campo.parentElement;
+            const qtd = row.querySelector('.qtd').value || 0;
+            const valor = row.querySelector('.valor').value || 0;
+            const subtotal = qtd * valor;
+            
+            row.querySelector('.subtotal').value = formatarMoeda(subtotal);
+            
+            calcularGeral();
+        }
+
+        function calcularGeral() {
+            let totalGeral = 0;
+            const rows = document.querySelectorAll('.item-row:not(:first-child)'); // Pula o cabeçalho
+            
+            rows.forEach(row => {
+                // Pega o valor real do subtotal limpando a formatação brasileira
+                const subtext = row.querySelector('.subtotal').value.replace('R$', '').trim().replace(/\./g, '').replace(',', '.');
+                totalGeral += parseFloat(subtext) || 0;
+            });
+            
+            document.getElementById('total-geral').innerText = formatarMoeda(totalGeral);
+        }
+
+        function gerarPDF() {
+            // Preencher dados básicos no PDF
+            document.getElementById('pdf-titulo-print').innerText = document.getElementById('titulo').value || "Orçamento";
+            document.getElementById('pdf-emissor').innerText = document.getElementById('emissor').value || "Não informado";
+            document.getElementById('pdf-cliente').innerText = document.getElementById('cliente').value || "Não informado";
+            document.getElementById('pdf-data').innerText = new Date().toLocaleDateString('pt-BR');
+            document.getElementById('pdf-total-geral').innerText = document.getElementById('total-geral').innerText;
+
+            // Limpar e preencher tabela do PDF
+            const corpoTabela = document.getElementById('corpo-tabela-pdf');
+            corpoTabela.innerHTML = "";
+            
+            const rows = document.querySelectorAll('.item-row:not(:first-child)'); // Pula o cabeçalho
+            
+            if(rows.length === 0) { alert('Adicione pelo menos um item antes de gerar o PDF.'); return; }
+
+            rows.forEach(row => {
+                const desc = row.querySelector('.desc').value || "-";
+                const qtd = row.querySelector('.qtd').value;
+                const valor = parseFloat(row.querySelector('.valor').value).toFixed(2).replace('.', ','); // Formata para exibir
+                const sub = row.querySelector('.subtotal').value;
+
+                corpoTabela.innerHTML += `<tr><td>${desc}</td><td style="text-align:center;">${qtd}</td><td style="text-align:right;">${valor}</td><td style="text-align:right;">${sub}</td></tr>`;
+            });
+
+            // ==========================================================
+            // CONFIGURAÇÃO DO PDF (Html2Pdf) - AQUI ESTÁ A CORREÇÃO
+            // ==========================================================
+            const element = document.getElementById('printable-area');
+            element.style.display = 'block'; // Mostra temporariamente para capturar
+
+            const filenameInput = (document.getElementById('titulo').value || "Orcamento").substring(0, 20).replace(/\s/g, '_');
+
+            const opt = {
+                margin: 10,
+                filename: `${filenameInput}.pdf`,
+                image: { type: 'jpeg', quality: 0.98 },
+                
+                // Força o html2canvas a ignorar o zoom e renderizar em A4 100%
+                html2canvas: { 
+                    scale: 3, // Aumenta a qualidade para impressão
+                    useCORS: true, 
+                    windowWidth: 800 // Força uma largura fixa para a renderização técnica
+                },
+                jsPDF: { 
+                    unit: 'mm', 
+                    format: 'a4', // Papel A4 padrão brasileiro
+                    orientation: 'portrait' // Em pé
+                }
+            };
+
+            // Gera o PDF
+            html2pdf().set(opt).from(element).save().then(() => {
+                element.style.display = 'none'; // Esconde de novo
+                calcularGeral(); // Recalcula a tela por garantia
+            });
+        }
+
+        // Iniciar com uma linha por padrão
+        adicionarLinha();
+    </script>
+</body>
+</html>
